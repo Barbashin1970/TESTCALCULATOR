@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор — TESTCALCULATOR</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% set labels = {
+    "add": "Сложение (+)",
+    "subtract": "Вычитание (−)",
+    "multiply": "Умножение (×)",
+    "divide": "Деление (÷)",
+    "power": "Степень (^)",
+    "sqrt": "Квадратный корень (√)"
+  } %}
+  <main class="card">
+    <h1>Калькулятор</h1>
+    <p class="hint">Точная десятичная арифметика: 0.1 + 0.2 = 0.3</p>
+
+    <form id="calculator-form" novalidate>
+      <div class="field">
+        <label for="a">Число A</label>
+        <input id="a" name="a" type="text" inputmode="decimal" autocomplete="off"
+               placeholder="например, 0.1" required>
+      </div>
+
+      <div class="field">
+        <label for="operator">Операция</label>
+        <select id="operator" name="operator">
+          {% for op in operators %}
+          <option value="{{ op }}">{{ labels[op] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field" id="b-field">
+        <label for="b">Число B</label>
+        <input id="b" name="b" type="text" inputmode="decimal" autocomplete="off"
+               placeholder="например, 0.2">
+      </div>
+
+      <button type="submit">Вычислить</button>
+    </form>
+
+    <p id="result" class="result" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
