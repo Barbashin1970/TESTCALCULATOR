@@ -1,129 +1,430 @@
+/* TESTCALCULATOR — утилитарная поверхность в языке Apple.
+   Light-first, семантические токены, сдержанный motion-бюджет. */
+
 :root {
-  --bg: #0f172a;
-  --card: #ffffff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --border: #e2e8f0;
-  --success: #047857;
-  --error: #b91c1c;
+  color-scheme: light dark;
+
+  /* Поверхности и текст */
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --fill: rgba(120, 120, 128, 0.09);
+  --fill-focus: #ffffff;
+  --separator: rgba(60, 60, 67, 0.14);
+  --label: #1d1d1f;
+  --label-secondary: #6e6e73;
+  --label-tertiary: #86868b;
+
+  /* Акценты */
+  --accent: #0071e3;
+  --accent-hover: #0063c8;
+  --accent-ring: rgba(0, 113, 227, 0.28);
+  --button: #0071e3;
+  --button-hover: #0063c8;
+  --success: #1c7c3f;
+  --danger: #d70015;
+
+  /* Сетка и форма */
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --control-height: 48px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04),
+                 0 18px 40px rgba(15, 23, 42, 0.08);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.24, 1);
 }
 
-* {
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Тёмная тема — «затемнение», а не инверсия: приподнятые
+       поверхности становятся светлее фона. */
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-focus: #2c2c2e;
+    --separator: rgba(84, 84, 88, 0.6);
+    --label: #f5f5f7;
+    --label-secondary: #a1a1a6;
+    --label-tertiary: #8e8e93;
+
+    --accent: #0a84ff;
+    --accent-hover: #3d9bff;
+    --accent-ring: rgba(10, 132, 255, 0.45);
+    --button: #0071e3;
+    --button-hover: #0063c8;
+    --success: #30d158;
+    --danger: #ff453a;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6),
+                   0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: radial-gradient(circle at top, #1e293b, var(--bg));
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--label);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
-.card {
+.calculator {
   width: 100%;
-  max-width: 420px;
+  max-width: 460px;
   padding: 32px;
-  border-radius: 20px;
-  background: var(--card);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
-h1 {
-  margin: 0 0 8px;
-  font-size: 1.6rem;
+.calculator__header {
+  margin-bottom: 24px;
 }
 
-.hint {
-  margin: 0 0 24px;
-  font-size: 0.85rem;
-  color: var(--muted);
+.calculator__title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.calculator__subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: var(--label-secondary);
+}
+
+/* ---------- Форма ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 8px;
 }
 
-.field.hidden {
+.field__label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--label-secondary);
+}
+
+.field__input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 12px 16px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+  background: var(--fill);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  transition: background-color 0.15s var(--ease-out),
+    border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+
+.field__input::placeholder {
+  color: var(--label-tertiary);
+}
+
+.field__input:hover {
+  border-color: var(--separator);
+}
+
+.field__input:focus {
+  outline: none;
+  background: var(--fill-focus);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.field__input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field__input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgba(215, 0, 21, 0.22);
+}
+
+.field__input:disabled {
+  color: var(--label-tertiary);
+  cursor: not-allowed;
+}
+
+/* Нативный select с собственной «шевронной» иконкой */
+.field__select {
+  position: relative;
+}
+
+.field__input--select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%236e6e73' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .field__input--select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+.field__error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.field__error:empty {
   display: none;
 }
 
-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-}
+/* ---------- Основное действие ---------- */
 
-input,
-select {
-  padding: 11px 12px;
-  font-size: 1rem;
-  font-family: inherit;
-  color: var(--text);
-  background: #f8fafc;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-input:focus,
-select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-button {
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
+  min-height: 50px;
   margin-top: 8px;
-  padding: 12px;
-  font-size: 1rem;
+  padding: 12px 20px;
+  font: inherit;
+  font-size: 17px;
   font-weight: 600;
-  font-family: inherit;
-  color: #fff;
-  background: var(--accent);
+  color: #ffffff;
+  background: var(--button);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  transition: background 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s var(--ease-out),
+    transform 0.12s var(--ease-out), opacity 0.15s var(--ease-out);
 }
 
-button:hover {
-  background: var(--accent-hover);
+.submit:hover {
+  background: var(--button-hover);
 }
 
-button:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.35);
-  outline-offset: 2px;
+.submit:active {
+  transform: scale(0.985);
 }
 
-.result {
-  margin: 20px 0 0;
-  min-height: 1.4em;
-  font-size: 1.1rem;
-  font-weight: 600;
-  word-break: break-all;
+.submit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--accent-ring);
 }
 
-.result.success {
-  color: var(--success);
+.submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+  transform: none;
 }
 
-.result.error {
-  color: var(--error);
+.submit__spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #ffffff;
+  border-radius: 50%;
 }
 
-@media (max-width: 480px) {
-  .card {
-    padding: 24px;
+.form--loading .submit__spinner {
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
+
+.form__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--label-tertiary);
+}
+
+/* ---------- Результат ---------- */
+
+.result {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--separator);
+}
+
+.result__caption {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label-secondary);
+}
+
+.result__value {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: clamp(28px, 8vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--label);
+}
+
+.result__value.is-updating {
+  animation: result-in 0.18s var(--ease-out);
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.result__message {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--label-secondary);
+}
+
+.result__message--error {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.result__message:empty {
+  display: none;
+}
+
+/* ---------- Примеры ---------- */
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.examples__label {
+  font-size: 13px;
+  color: var(--label-tertiary);
+}
+
+.chip {
+  min-height: 38px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label);
+  background: var(--fill);
+  border: 1px solid transparent;
+  border-radius: 980px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s var(--ease-out),
+    transform 0.12s var(--ease-out);
+}
+
+.chip:hover {
+  border-color: var(--separator);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Компактная ширина ---------- */
+
+@media (max-width: 480px) {
+  body {
+    padding: 16px;
+  }
+
+  .calculator {
+    padding: 24px;
+    border-radius: 18px;
+  }
+
+  .calculator__title {
+    font-size: 24px;
+  }
+}
+
+/* ---------- Уважение к настройкам движения ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .result__value.is-updating {
+    animation: none;
+  }
+
+  .submit:active,
+  .chip:active {
+    transform: none;
+  }
+}
+
+

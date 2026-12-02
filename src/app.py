@@ -45,11 +45,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.get("/")
     def index():
-        return render_template(
-            "index.html",
-            operators=SUPPORTED_OPERATORS,
-            binary_operators=BINARY_OPERATORS,
-        )
+        return render_template("index.html", operators=SUPPORTED_OPERATORS)
 
     @app.post(API_PATH)
     def calculate_view():

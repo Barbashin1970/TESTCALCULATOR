@@ -119,6 +119,25 @@ def test_static_assets_available(client):
     assert client.get("/static/app.js").status_code == 200
 
 
+def test_favicon_available(client):
+    response = client.get("/static/favicon.svg")
+
+    assert response.status_code == 200
+    assert "svg" in response.mimetype
+
+
+def test_page_has_accessible_markup(client):
+    body = client.get("/").get_data(as_text=True)
+
+    assert '<meta name="color-scheme" content="light dark">' in body
+    assert 'aria-live="polite"' in body
+    assert 'role="alert"' in body
+    assert 'id="a-error"' in body
+    assert 'aria-describedby="a-error"' in body
+    assert 'id="result-error"' in body
+    assert 'name="viewport"' in body
+
+
 def test_no_trailing_zeros_in_result(client):
     response = client.post(
         "/calculate", json={"operator": "divide", "a": "10", "b": "4"}

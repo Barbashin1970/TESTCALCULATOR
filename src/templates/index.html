@@ -2,8 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Калькулятор с точной десятичной арифметикой: сложение, вычитание, умножение, деление, степень, корень.">
   <title>Калькулятор — TESTCALCULATOR</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -15,36 +20,66 @@
     "power": "Степень (^)",
     "sqrt": "Квадратный корень (√)"
   } %}
-  <main class="card">
-    <h1>Калькулятор</h1>
-    <p class="hint">Точная десятичная арифметика: 0.1 + 0.2 = 0.3</p>
+  <main class="calculator" aria-labelledby="calculator-title">
+    <header class="calculator__header">
+      <h1 class="calculator__title" id="calculator-title">Калькулятор</h1>
+      <p class="calculator__subtitle">Точная десятичная арифметика: 0,1 + 0,2 = 0,3</p>
+    </header>
 
-    <form id="calculator-form" novalidate>
+    <form class="form" id="calculator-form" novalidate aria-describedby="form-hint">
       <div class="field">
-        <label for="a">Число A</label>
-        <input id="a" name="a" type="text" inputmode="decimal" autocomplete="off"
-               placeholder="например, 0.1" required>
+        <label class="field__label" for="a">Число A</label>
+        <input class="field__input" id="a" name="a" type="text"
+               inputmode="decimal" enterkeyhint="next" autocomplete="off"
+               spellcheck="false" placeholder="0,1" aria-describedby="a-error">
+        <p class="field__error" id="a-error" role="alert"></p>
       </div>
 
       <div class="field">
-        <label for="operator">Операция</label>
-        <select id="operator" name="operator">
-          {% for op in operators %}
-          <option value="{{ op }}">{{ labels[op] }}</option>
-          {% endfor %}
-        </select>
+        <label class="field__label" for="operator">Операция</label>
+        <div class="field__select">
+          <select class="field__input field__input--select" id="operator" name="operator">
+            {% for op in operators %}
+            <option value="{{ op }}">{{ labels[op] }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
 
       <div class="field" id="b-field">
-        <label for="b">Число B</label>
-        <input id="b" name="b" type="text" inputmode="decimal" autocomplete="off"
-               placeholder="например, 0.2">
+        <label class="field__label" for="b">Число B</label>
+        <input class="field__input" id="b" name="b" type="text"
+               inputmode="decimal" enterkeyhint="go" autocomplete="off"
+               spellcheck="false" placeholder="0,2" aria-describedby="b-error">
+        <p class="field__error" id="b-error" role="alert"></p>
       </div>
 
-      <button type="submit">Вычислить</button>
+      <button class="submit" id="submit" type="submit">
+        <span class="submit__label">Вычислить</span>
+        <span class="submit__spinner" aria-hidden="true"></span>
+      </button>
+
+      <p class="form__hint" id="form-hint">
+        Дроби, экспоненциальная запись и запятая как разделитель поддерживаются.
+      </p>
     </form>
 
-    <p id="result" class="result" role="status" aria-live="polite"></p>
+    <section class="result" aria-labelledby="result-caption">
+      <h2 class="result__caption" id="result-caption">Результат</h2>
+      <p class="result__value" id="result" aria-live="polite">—</p>
+      <p class="result__message" id="result-message" role="status">
+        Введите числа и нажмите «Вычислить».
+      </p>
+      <p class="result__message result__message--error" id="result-error" role="alert"></p>
+    </section>
+
+    <div class="examples">
+      <span class="examples__label">Попробуйте:</span>
+      <button class="chip" type="button" data-operator="add" data-a="0.1" data-b="0.2">0,1 + 0,2</button>
+      <button class="chip" type="button" data-operator="sqrt" data-a="144">√144</button>
+      <button class="chip" type="button" data-operator="power" data-a="2" data-b="10">2¹⁰</button>
+      <button class="chip" type="button" data-operator="divide" data-a="1" data-b="0">1 ÷ 0</button>
+    </div>
   </main>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
