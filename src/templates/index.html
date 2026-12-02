@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Калькулятор с точной десятичной арифметикой: сложение, вычитание, умножение, деление, степень, корень.">
+  <meta name="description" content="Калькулятор с десятичной арифметикой (28 значащих цифр): сложение, вычитание, умножение, деление, степень, корень.">
   <title>Калькулятор — TESTCALCULATOR</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -23,7 +23,7 @@
   <main class="calculator" aria-labelledby="calculator-title">
     <header class="calculator__header">
       <h1 class="calculator__title" id="calculator-title">Калькулятор</h1>
-      <p class="calculator__subtitle">Точная десятичная арифметика: 0,1 + 0,2 = 0,3</p>
+      <p class="calculator__subtitle">28 значащих цифр: 0,1 + 0,2 = 0,3</p>
     </header>
 
     <form class="form" id="calculator-form" novalidate aria-describedby="form-hint">
@@ -60,7 +60,8 @@
       </button>
 
       <p class="form__hint" id="form-hint">
-        Дроби, экспоненциальная запись и запятая как разделитель поддерживаются.
+        Запятая или точка как разделитель, степень через <code>e</code>.
+        Пробел — только между группами по три цифры, порядок — до ±999.
       </p>
     </form>
 
@@ -82,6 +83,7 @@
     </div>
   </main>
 
+  <script src="{{ url_for('static', filename='number-syntax.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

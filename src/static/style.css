@@ -280,6 +280,15 @@ body {
   color: var(--label-tertiary);
 }
 
+.form__hint code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.95em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--fill);
+  color: var(--label-secondary);
+}
+
 /* ---------- Результат ---------- */
 
 .result {

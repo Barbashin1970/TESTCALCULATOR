@@ -2,7 +2,8 @@
 
 /* Логика формы калькулятора: состояния, валидация, доступность.
    Сетевой контракт остаётся единственным источником истины — сервер
-   всё равно валидирует данные, клиент лишь экономит запросы. */
+   всё равно валидирует данные, клиент лишь экономит запросы.
+   Синтаксис чисел берётся из общего с сервером модуля number-syntax.js. */
 
 const form = document.getElementById("calculator-form");
 const aInput = document.getElementById("a");
@@ -17,18 +18,17 @@ const aError = document.getElementById("a-error");
 const bError = document.getElementById("b-error");
 
 const UNARY_OPERATORS = new Set(["sqrt"]);
-const NUMBER_PATTERN = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const MAX_LENGTH = 64;
 const IDLE_MESSAGE = "Введите числа и нажмите «Вычислить».";
+
+// Модуль синтаксиса подключается отдельным <script> до этого файла.
+// Если его нет (устаревший кэш страницы), проверку выполнит сервер.
+const syntax = typeof NumberSyntax === "undefined" ? null : NumberSyntax;
 
 let isSubmitting = false;
 
 function isUnary() {
   return UNARY_OPERATORS.has(operatorSelect.value);
-}
-
-function normalize(raw) {
-  return raw.replace(/\s+/g, "").replace(/,/g, ".");
 }
 
 function setFieldError(input, errorNode, message) {
@@ -50,9 +50,13 @@ function validateField(input, errorNode) {
     setFieldError(input, errorNode, `Не длиннее ${MAX_LENGTH} символов.`);
     return false;
   }
-  if (!NUMBER_PATTERN.test(normalize(raw))) {
-    setFieldError(input, errorNode, "Это не похоже на число.");
-    return false;
+  if (syntax) {
+    const result = syntax.validate(raw);
+    if (!result.ok) {
+      // Текст подсказки совпадает с ответом API: причина одна и та же.
+      setFieldError(input, errorNode, result.message);
+      return false;
+    }
   }
   setFieldError(input, errorNode, "");
   return true;

@@ -10,6 +10,8 @@ from __future__ import annotations
 import decimal
 from decimal import Decimal, localcontext
 
+from .number_syntax import NumberSyntaxError, normalize_number
+
 __all__ = [
     "SUPPORTED_OPERATORS",
     "BINARY_OPERATORS",
@@ -55,9 +57,11 @@ class DivisionByZeroError(CalculatorError):
 def parse_number(value: object) -> Decimal:
     """Привести значение к :class:`~decimal.Decimal`.
 
-    Принимает ``int``, ``float``, ``Decimal`` и строку. Строка очищается от
-    пробелов (в том числе неразрывных), запятая трактуется как десятичный
-    разделитель, поэтому «2,5» и «1e3» корректны.
+    Принимает ``int``, ``float``, ``Decimal`` и строку. Запись числа в строке
+    разбирается по единой грамматике (:mod:`src.number_syntax`): пробел и
+    неразрывный пробел — только разделители групп по три цифры, запятая —
+    десятичный разделитель, порядок ограничен ±999. Поэтому «2,5»,
+    «1 000,5» и «1e3» корректны, а «1 2», «1_000» и «1e1000» — нет.
 
     :raises InvalidOperationError: значение не является конечным числом.
     """
@@ -70,13 +74,10 @@ def parse_number(value: object) -> Decimal:
     elif isinstance(value, float):
         number = Decimal(repr(value))
     elif isinstance(value, str):
-        text = "".join(value.split()).replace(",", ".")
-        if not text:
-            raise InvalidOperationError("Пустая строка не является числом")
         try:
-            number = Decimal(text)
-        except decimal.InvalidOperation as exc:
-            raise InvalidOperationError(f"«{value}» не является числом") from exc
+            number = Decimal(normalize_number(value))
+        except NumberSyntaxError as exc:
+            raise InvalidOperationError(str(exc)) from exc
     else:
         raise InvalidOperationError(
             f"Ожидалось число, получено {type(value).__name__}"

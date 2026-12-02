@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from decimal import Decimal
+from pathlib import Path
+
 import pytest
+
+CASES_PATH = Path(__file__).resolve().parent / "data" / "number_syntax_cases.json"
+NUMBER_CASES = json.loads(CASES_PATH.read_text(encoding="utf-8"))
 
 
 def test_index_page(client):
@@ -117,6 +124,7 @@ def test_unexpected_error_returns_500_without_traceback(client, app, monkeypatch
 def test_static_assets_available(client):
     assert client.get("/static/style.css").status_code == 200
     assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/number-syntax.js").status_code == 200
 
 
 def test_favicon_available(client):
@@ -144,3 +152,31 @@ def test_no_trailing_zeros_in_result(client):
     )
 
     assert response.get_json()["result"] == "2.5"
+
+
+@pytest.mark.parametrize(
+    "case",
+    [case for case in NUMBER_CASES if case["valid"]],
+    ids=[repr(case["input"]) for case in NUMBER_CASES if case["valid"]],
+)
+def test_api_accepts_numbers_from_corpus(client, case):
+    response = client.post(
+        "/calculate", json={"operator": "add", "a": case["input"], "b": "0"}
+    )
+
+    assert response.status_code == 200
+    assert Decimal(response.get_json()["result"]) == Decimal(case["canonical"])
+
+
+@pytest.mark.parametrize(
+    "case",
+    [case for case in NUMBER_CASES if not case["valid"]],
+    ids=[repr(case["input"]) for case in NUMBER_CASES if not case["valid"]],
+)
+def test_api_rejects_numbers_from_corpus(client, case):
+    response = client.post(
+        "/calculate", json={"operator": "add", "a": case["input"], "b": "0"}
+    )
+
+    assert response.status_code == 422
+    assert response.get_json()["status"] == 422

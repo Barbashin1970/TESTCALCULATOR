@@ -1,6 +1,6 @@
 """Юнит-тесты ядра калькулятора (без Flask)."""
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -123,6 +123,24 @@ def test_power_zero_negative_exponent():
         power("0", "-2")
 
 
+def test_precision_limited_to_28_significant_digits():
+    # Внутри одной операции точность — 28 значащих цифр; 29-я округляется.
+    assert add("12345678901234567890123456789.5", "0") == Decimal(
+        "1.234567890123456789012345679E+28"
+    )
+
+
+def test_power_fractional_is_accurate():
+    # Эталон считаем с запасом точности (50 цифр) и сравниваем с результатом
+    # при рабочей точности 28 цифр — так проверяется и сам расчёт через
+    # ln/exp, а не только равенство самому себе.
+    with localcontext() as ctx:
+        ctx.prec = 50
+        expected = (Decimal(2).ln() * Decimal("0.3")).exp()
+
+    assert abs(power("2", "0.3") - expected) < Decimal("1e-26")
+
+
 @pytest.mark.parametrize(
     ("number", "expected"),
     [
@@ -152,6 +170,8 @@ def test_sqrt_negative():
         ("2,5", "2.5"),
         ("1e3", "1000"),
         ("1 000 000", "1000000"),
+        ("1 000,5", "1000.5"),
+
         (7, "7"),
         (-2.5, "-2.5"),
         (Decimal("1.25"), "1.25"),
@@ -163,7 +183,29 @@ def test_parse_number_accepts(value, expected):
 
 @pytest.mark.parametrize(
     "value",
-    ["", "   ", "abc", "NaN", "Infinity", "-inf", None, True, False, [], {}, "1.2.3"],
+    [
+        "",
+        "   ",
+        "abc",
+        "NaN",
+        "Infinity",
+        "-inf",
+        None,
+        True,
+        False,
+        [],
+        {},
+        "1.2.3",
+        "1_000",
+        "1 2",
+        "1\n2",
+        "1,000.5",
+        "1e1000",
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        float("inf"),
+        float("nan"),
+    ],
 )
 def test_parse_number_rejects(value):
     with pytest.raises(InvalidOperationError):
