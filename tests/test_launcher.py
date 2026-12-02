@@ -37,6 +37,15 @@ def test_launcher_starts_flask_app(launcher_text):
     assert "requirements.txt" in launcher_text
 
 
+def test_launcher_syncs_dependencies_by_hash(launcher_text):
+    # Зависимости переустанавливаются по хэшу requirements.txt, а не на
+    # каждом запуске и не только при первом создании окружения.
+    assert "sha256" in launcher_text
+    assert ".requirements.stamp" in launcher_text
+    assert 'import flask' in launcher_text
+    assert "-r requirements.txt" in launcher_text
+
+
 def test_launcher_opens_browser_with_opt_out(launcher_text):
     assert 'open "$URL"' in launcher_text
     assert "NO_BROWSER" in launcher_text

@@ -19,15 +19,37 @@ fi
 
 echo "TESTCALCULATOR · подготовка окружения…"
 
-if [ ! -x ".venv/bin/python" ]; then
+PYTHON=".venv/bin/python"
+STAMP=".venv/.requirements.stamp"
+CREATED_VENV=0
+
+if [ ! -x "$PYTHON" ]; then
   echo "Создаю виртуальное окружение .venv…"
   python3 -m venv .venv
+  CREATED_VENV=1
 fi
 
-if ! .venv/bin/python -c "import flask" >/dev/null 2>&1; then
+# Зависимости переустанавливаются только при изменении requirements.txt
+# (сравниваем хэш файла) или если flask перестал импортироваться. Штамп
+# лежит внутри .venv и не попадает в git.
+HASH=$(python3 - <<'PY'
+import hashlib
+import pathlib
+
+print(hashlib.sha256(pathlib.Path("requirements.txt").read_bytes()).hexdigest())
+PY
+)
+
+if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$HASH" ] \
+   || ! "$PYTHON" -c "import flask" >/dev/null 2>&1; then
   echo "Устанавливаю зависимости из requirements.txt…"
-  .venv/bin/python -m pip install --quiet --upgrade pip
-  .venv/bin/python -m pip install --quiet -r requirements.txt
+  if [ "$CREATED_VENV" -eq 1 ]; then
+    "$PYTHON" -m pip install --quiet --disable-pip-version-check --upgrade pip
+  fi
+  "$PYTHON" -m pip install --quiet --disable-pip-version-check -r requirements.txt
+  printf '%s\n' "$HASH" > "$STAMP"
+else
+  echo "Зависимости актуальны."
 fi
 
 while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do
@@ -38,7 +60,7 @@ URL="http://127.0.0.1:$PORT/"
 echo "Запускаю сервер: $URL"
 echo "Остановить: Ctrl+C"
 
-.venv/bin/python -m flask --app src.app run --port "$PORT" &
+"$PYTHON" -m flask --app src.app run --port "$PORT" &
 SERVER_PID=$!
 
 cleanup() {
